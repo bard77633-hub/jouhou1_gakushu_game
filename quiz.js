@@ -317,29 +317,29 @@ function generateWeaknessQuestions(count = 5) {
   const attempted = itemsWithStats.filter(x => x.attempts >= 1);
   const unattempted = itemsWithStats.filter(x => x.attempts === 0);
   
-  // Sort attempted by correct rate ascending (worst performing terms first)
-  attempted.sort((a, b) => {
+  // Shuffle unattempted so they appear randomly
+  const shuffledUnattempted = [...unattempted].sort(() => 0.5 - Math.random());
+  
+  // Sort attempted by correct rate ascending (worst performing terms first, higher/est performing terms last)
+  const sortedAttempted = [...attempted].sort((a, b) => {
     if (a.accuracy !== b.accuracy) {
       return a.accuracy - b.accuracy;
     }
-    // tie-breaker: sort by attempts ascending (fewer attempts gets attention) or random
-    return 0.5 - Math.random();
+    return a.attempts !== b.attempts ? a.attempts - b.attempts : 0.5 - Math.random();
   });
   
-  // Build candidate pool
-  // Take up to twice correct size, say 10
-  const worstCount = Math.max(10, count * 2);
-  let pool = attempted.slice(0, worstCount);
-  
-  if (pool.length < worstCount) {
-    const shuffledUnattempted = [...unattempted].sort(() => 0.5 - Math.random());
-    const needed = worstCount - pool.length;
-    pool.push(...shuffledUnattempted.slice(0, needed));
+  let selectedItems = [];
+  if (shuffledUnattempted.length >= count) {
+    // If there are count or more unattempted items, fill completely from unattempted
+    selectedItems = shuffledUnattempted.slice(0, count).map(x => x.item);
+  } else {
+    // Take all unattempted
+    selectedItems = shuffledUnattempted.map(x => x.item);
+    // Fill the rest from sortedAttempted (ordered by accuracy ascending: lower to higher)
+    const needed = count - selectedItems.length;
+    const extra = sortedAttempted.slice(0, needed).map(x => x.item);
+    selectedItems.push(...extra);
   }
-  
-  // Select "count" items randomly from this poor/unattempted pool
-  const finalPool = pool.sort(() => 0.5 - Math.random());
-  const selectedItems = finalPool.slice(0, Math.min(count, finalPool.length)).map(x => x.item);
   
   return generateVocabQuestionsForItems(selectedItems);
 }
@@ -569,6 +569,9 @@ function updateGlobalStats() {
   });
   const cs = getStats('comprehensive');
   if(cs.maxDistance > maxShot) maxShot = cs.maxDistance;
+
+  const ws = getStats('weakness_rescue');
+  if (ws.maxDistance > maxShot) maxShot = ws.maxDistance;
 
   if (els.valGlobalBest) {
     els.valGlobalBest.textContent = maxShot.toFixed(1);
@@ -1663,9 +1666,9 @@ function generateReportCanvas() {
   // 7. General stats row boxes
   const statsList = getCollectionStats();
   
-  // Calculate best overall distance across all units (including comprehensive)
+  // Calculate best overall distance across all units (including comprehensive and weakness rescue)
   let globalBestDistance = 0;
-  const allReportCategories = [...genres, comprehensiveGenre];
+  const allReportCategories = [...genres, comprehensiveGenre, weaknessGenre];
   allReportCategories.forEach(g => {
     const s = getStats(g.id);
     if (s.maxDistance > globalBestDistance) {

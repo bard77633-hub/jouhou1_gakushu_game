@@ -1575,7 +1575,7 @@ export const ITEM_LIST = [
     ]
   },
   {
-    id: 624, name: "メディアリテラシー", rarity: 3, icon: "👑", genre_id: "08_09_media_design",
+    id: 624, name: "メディアリテラシー", rarity: 3, icon: "🧐", genre_id: "08_09_media_design",
     explanations: [
       "メディアの特性を理解した上で、発信される情報を鵜呑みにせず、主体的に真偽や価値を批判的に読み解く能力のこと。",
       "得られた情報を客観的に評価するだけでなく、自らメディアを活用して社会に向けて適切に発信・表現する能力も含まれる。",
